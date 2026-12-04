@@ -10,7 +10,7 @@ $releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releas
 $documentRoots = @(
     $projectRoot
     (Join-Path $projectRoot 'scripts')
-    (Join-Path $projectRoot 'src/CodexProxyLauncher')
+    (Join-Path $projectRoot 'src-tauri')
     (Join-Path $projectRoot 'tests')
 )
 
@@ -76,16 +76,14 @@ if ($fragment -match '<(?:!doctype|html|head|body)\b') {
     throw 'The Codex preview fragment must fit inside an existing HTML document.'
 }
 
-$projectFile = Join-Path $projectRoot 'src/CodexProxyLauncher/CodexProxyLauncher.csproj'
-$project = [xml](Get-Content -Raw -Encoding utf8 -LiteralPath $projectFile)
-$version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+$version = (Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
 $previewVersionPattern = '>version\s+' + [regex]::Escape($version) + '\s*</span>'
 if ($fragment -notmatch $previewVersionPattern) {
     throw "The UI preview footer must display the launcher version $version."
 }
 
 $controls = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach ($match in [regex]::Matches($fragment, '\bdata-ui="(?<name>[^"]+)"')) {
+foreach ($match in [regex]::Matches($fragment, '<[a-z][a-z0-9-]*\b[^<>]*\bdata-ui="(?<name>[^"]+)"')) {
     $name = $match.Groups['name'].Value
     if (-not $controls.Add($name)) {
         throw "Duplicate UI preview control '$name'."

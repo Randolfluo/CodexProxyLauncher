@@ -10,25 +10,25 @@ Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app thro
 
 先安装 **Microsoft Store 版 Codex Desktop**，打开你的代理软件，记下它提供的 HTTP 代理地址。
 
-1. **下载并打开启动器。** 从发布页下载轻量版或完整版的 EXE，放到固定目录后双击打开设置。
+1. **下载并打开启动器。** 从发布页下载便携版 EXE，放到固定目录后双击打开设置。
 2. **填写地址并检测。** 默认地址 `http://127.0.0.1:7897` 对应代理主机 `127.0.0.1` 和代理端口 `7897`。按你的代理软件提供的地址填写，点击「检测代理」，等「HTTP 代理请求」显示「通过」。
 3. **启动 Codex。** 点击「使用代理启动 Codex」。
 4. **如果 Codex 已在运行，先保存工作。** 可以手动退出 Codex，也可以开启「重要选项」里的「启动前清理旧进程」，再点击「使用代理启动 Codex」。自动清理会查找进程名含 `codex` 或 `chatgpt` 的候选进程，只结束当前 Windows 会话中来自 Microsoft Store 版 Codex 安装目录的匹配进程。
 
-![Codex Proxy Launcher 设置界面](docs/images/settings.png)
+![Codex Proxy Launcher 设置界面预览](docs/images/settings.png)
 
 可在本地浏览器中试用设置窗口、托盘菜单和关键状态。[界面交互预览](docs/ui-preview.html)
 
 ## 安装
 
-两个版本均使用系统自带的 Windows PowerShell。
-
-| 版本 | 下载文件 | Windows 11 x64 运行时 |
+| 版本 | 下载文件 | 运行要求 |
 | --- | --- | --- |
-| 轻量版 | `CodexProxyLauncher-<version>-win-x64-net48.exe` | 21H2 自带 .NET Framework 4.8，22H2 及更新版自带 4.8.1，均满足轻量版要求。[微软说明](https://learn.microsoft.com/zh-cn/dotnet/framework/get-started/system-requirements#client-operating-systems) |
-| 完整版 | `CodexProxyLauncher-<version>-win-x64-net10.exe` | 内置 .NET 10 桌面运行时。[Windows 版本要求](https://learn.microsoft.com/zh-cn/dotnet/core/install/windows#supported-versions) |
+| 便携版 | `CodexProxyLauncher-<version>-win-x64.exe` | Windows 11 x64 和系统 WebView2 Runtime |
+| 安装版 | `CodexProxyLauncher-<version>-win-x64-setup.exe` | 为当前用户安装。缺少 WebView2 时，安装程序会联网获取所需运行时。 |
 
 EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应的 `.exe.sha256` 文件核对。
+
+新版继续使用 `%LOCALAPPDATA%\CodexProxyLauncher\settings.json`，可直接读取旧版的代理和界面设置。切换前请从托盘退出当前版本。若要恢复旧版本，退出当前启动器后打开原 EXE。原来自启指向另一份仍存在的 EXE 时，可在目标版本中关闭再开启「登录自启」。
 
 ## 配置 Codex Desktop 的 HTTP 代理
 
@@ -56,26 +56,26 @@ EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应
 在 EXE 所在目录打开 PowerShell，将文件名和代理地址换成实际值。
 
 ```powershell
-.\CodexProxyLauncher-0.1.1-win-x64-net48.exe --launch --proxy http://127.0.0.1:7890
+.\CodexProxyLauncher-0.2.0-win-x64.exe --launch --proxy http://127.0.0.1:7890
 ```
 
 创建 Windows 快捷方式，在「属性 → 目标」中填写带引号的实际 EXE 路径，后接空格和参数。
 
 ```text
-"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.1.1-win-x64-net48.exe" --launch --proxy http://127.0.0.1:7890
+"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.2.0-win-x64.exe" --launch --proxy http://127.0.0.1:7890
 ```
 
 Codex 已运行时，启动器默认提示先退出旧实例。添加 `--restart-running` 会强制结束旧进程后重新启动，可能中断正在运行的任务。
 
 ## 从源码构建
 
-在 Windows x64 上使用 PowerShell 7 和 `global.json` 指定的 .NET 10 SDK。在仓库根目录运行以下命令。[SDK 配置](global.json)
+在 Windows x64 上准备 PowerShell 7、Rust MSVC 工具链、Microsoft C++ Build Tools、Windows SDK、Node.js 24 和 WebView2。在仓库根目录运行以下命令。[Tauri 构建前置条件](https://v2.tauri.app/start/prerequisites/)
 
 ```powershell
-.\scripts\build.ps1 -Action Package && .\scripts\build.ps1 -Action Publish
+.\scripts\build.ps1 -Action Package
 ```
 
-`Package` 生成轻量版 ZIP，`Publish` 生成完整版 EXE。运行 `.\scripts\verify-release.ps1` 可构建并验证两个发布版本。[构建说明](scripts/README.md) · [测试说明](tests/README.md)
+`Publish` 输出便携 EXE，`Package` 从同一次构建输出便携 EXE 和 NSIS 安装程序。运行 `.\scripts\verify-release.ps1 -WithInstaller` 构建并验证两个产物。[构建说明](scripts/README.md) · [测试说明](tests/README.md)
 
 ## 来源与许可
 

@@ -1,6 +1,6 @@
 # 参与开发
 
-开发前可阅读 [应用源码说明](src/CodexProxyLauncher/README.md) 和 [构建脚本说明](scripts/README.md)。
+Rust 启动器在 `src-tauri/src/`，TypeScript 设置窗口在 `frontend/`。构建、发布和回归检查见 [构建脚本说明](scripts/README.md)。
 
 ## 本地流程
 

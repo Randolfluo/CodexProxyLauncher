@@ -3,7 +3,10 @@
 param([string]$Executable)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-if (-not $Executable) { $Executable = Join-Path $projectRoot 'artifacts\win-x64\CodexProxyLauncher.exe' }
+if (-not $Executable) {
+    $version = (Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json).version
+    $Executable = Join-Path $projectRoot "artifacts/release/CodexProxyLauncher-$version-win-x64.exe"
+}
 $Executable = (Resolve-Path -LiteralPath $Executable).Path
 
 function Invoke-CapturedProcess([string]$File, [string[]]$Arguments) {
@@ -30,7 +33,6 @@ function Invoke-CapturedProcess([string]$File, [string[]]$Arguments) {
     } finally { $process.Dispose() }
 }
 
-$scriptHash = (Get-FileHash -LiteralPath (Join-Path $projectRoot 'src\CodexProxyLauncher\Launcher.ps1')).Hash
 $literal = 'literal''; throw "must remain data"; # 中文'
 $cases = @(
     @{ Name = 'default self-test'; Args = @('--self-test'); Code = 0; Text = 'Proxy: http://127.0.0.1:7897'; Restart = 'disabled' },
@@ -60,20 +62,12 @@ foreach ($case in $cases) {
         throw "$($case.Name): restart setting mismatch."
     }
     if ($case.Code -eq 0 -and -not ($case.Args -contains '--help') -and -not ($case.Args -contains '/?')) {
-        if (-not $result.Output.Contains('No application was activated.') -or -not $result.Output.Contains('Embedded script SHA256: ' + $scriptHash)) {
-            throw "$($case.Name): missing safe self-test output or payload hash mismatch."
+        if (-not $result.Output.Contains('No application was activated.') -or
+            -not $result.Output.Contains('PASS: Rust launcher arguments verified.')) {
+            throw "$($case.Name): missing successful Rust self-test output."
         }
     }
     Write-Output ('PASS: ' + $case.Name)
 }
 
-$powerShell = Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\powershell.exe'
-$payload = Join-Path $projectRoot 'src\CodexProxyLauncher\Launcher.ps1'
-$harness = Join-Path $PSScriptRoot 'payload-harness.ps1'
-$fixtureResult = Invoke-CapturedProcess $powerShell @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $harness, '-PayloadPath', $payload)
-if ($fixtureResult.ExitCode -ne 0 -or $fixtureResult.Output -notmatch 'PASS: (\d+) payload scenarios') {
-    throw ('Payload harness failed: ' + $fixtureResult.Output + $fixtureResult.Error)
-}
-$fixtureCount = $Matches[1]
-Write-Output $fixtureResult.Output.Trim()
-Write-Output "PASS: $($cases.Count) executable cases and $fixtureCount isolated payload scenarios."
+Write-Output "PASS: $($cases.Count) executable cases."

@@ -17,15 +17,24 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
-          global-json-file: global.json
+          node-version: '24'
+          cache: npm
+      - name: Set up Rust MSVC
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain setup failed.' }
+          rustc --version
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency setup failed.' }
       - name: Build and test
         id: verify
         shell: pwsh
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME }
-          $assets = .\scripts\verify-release.ps1 -Tag $tag
+          $assets = .\scripts\verify-release.ps1 -Tag $tag -WithInstaller
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "assets=$assets"
       - name: Upload the verified release assets
         if: github.ref_type == 'tag'
@@ -54,8 +63,8 @@ jobs:
         run: |
           $version = $env:GITHUB_REF_NAME.Substring(1)
           $executables = @(
-            "release-asset/CodexProxyLauncher-${version}-win-x64-net48.exe"
-            "release-asset/CodexProxyLauncher-${version}-win-x64-net10.exe"
+            "release-asset/CodexProxyLauncher-${version}-win-x64.exe"
+            "release-asset/CodexProxyLauncher-${version}-win-x64-setup.exe"
           )
           $paths = $executables + @($executables | ForEach-Object { "$_.sha256" })
           $assets = (Get-Item -LiteralPath $paths).FullName

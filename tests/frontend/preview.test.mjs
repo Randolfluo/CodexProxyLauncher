@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { composeUi } from "../../scripts/compose-ui.mjs";
+import { draggedSize } from "../../frontend/resize.ts";
+
+const preview = await readFile(new URL("../../docs/ui-preview.html", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+const { html, css } = composeUi(preview);
+
+test("the desktop uses the preview's settings, controls, dialogs and theme styles", () => {
+  for (const element of [
+    "host", "port", "test", "launch", "launchTime", "cleanup", "cleanupDetails", "confirmation", "cancelCleanup",
+    "confirmCleanup", "settingsWarning", "failureMessage", "minimize", "maximize", "close", "resize",
+  ]) {
+    assert.match(html, new RegExp(`data-ui="${element}"`));
+  }
+  assert.match(html, new RegExp(`>version ${manifest.version.replaceAll(".", "\\.")}</span>`));
+  assert.match(html, /data-ui="cancelCleanup"[^>]+autofocus/);
+  assert.match(css, /\[data-theme="dark"\]/);
+  assert.match(css, /@container \(max-width: 395px\)/);
+  assert.doesNotMatch(html, /<script|data-ui="scene"|data-ui="trayMenu"/);
+});
+
+test("the shared fragment has unique ids and resolvable accessible label references", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const reference of html.matchAll(/\b(?:for|aria-labelledby|aria-describedby|aria-controls)="([^"]+)"/g)) {
+    for (const id of reference[1].split(/\s+/)) assert.ok(ids.includes(id), `Missing accessible reference ${id}`);
+  }
+});
+
+test("a missing or ambiguous shared marker fails the build", () => {
+  assert.throws(() => composeUi(preview.replace("BEGIN SETTINGS DIALOGS", "removed")), /SETTINGS DIALOGS/);
+  assert.throws(() => composeUi(preview + "<!-- END SETTINGS STYLES -->"), /SETTINGS STYLES/);
+});
+
+test("the desktop resize grip tracks both dimensions from the original screen position", () => {
+  const start = { width: 680, height: 720, screenX: 850, screenY: 780 };
+  assert.deepEqual(draggedSize(start, { screenX: 546, screenY: 733 }), { width: 376, height: 673 });
+  assert.deepEqual(draggedSize(start, { screenX: 882, screenY: 810 }), { width: 712, height: 750 });
+});
