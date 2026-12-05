@@ -1,0 +1,39 @@
+html, body, #app, #launcher-ui-preview[data-desktop] {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+#launcher-ui-preview[data-desktop] .desktop {
+  display: block;
+  height: 100%;
+}
+
+#launcher-ui-preview[data-desktop] .window {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#launcher-ui-preview[data-desktop] .settings {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--launcher-control) var(--launcher-background);
+}
+
+#launcher-ui-preview[data-desktop] .window-name {
+  height: 100%;
+  user-select: none;
+}
+
+@media (forced-colors: active) {
+  #launcher-ui-preview input[role="switch"] { forced-color-adjust: none; background: Canvas; border-color: CanvasText; }
+  #launcher-ui-preview input[role="switch"]::before { background: CanvasText; }
+  #launcher-ui-preview input[role="switch"]:checked { background: Highlight; border-color: Highlight; }
+  #launcher-ui-preview input[role="switch"]:checked::before { background: HighlightText; }
+}

@@ -19,6 +19,7 @@
 <!-- BEGIN CODEX PREVIEW -->
 <div id="launcher-ui-preview" lang="zh-CN">
   <div class="desktop" data-ui="desktop" data-window="normal">
+    <!-- BEGIN SETTINGS WINDOW -->
     <section class="window" data-ui="window" aria-labelledby="launcher-preview-title">
       <header class="title-bar">
         <div class="window-name">
@@ -94,7 +95,10 @@
             <input type="checkbox" role="switch" id="launcher-preview-restart" data-preference="restart" aria-describedby="launcher-preview-restart-note">
           </div>
           <div class="action-row cleanup">
-            <div class="muted" data-ui="cleanupStatus" role="status">结束当前会话中的 Codex 进程，之后可手动打开。</div>
+            <div>
+              <div class="muted" data-ui="cleanupStatus" role="status">结束当前会话中的 Codex 进程，之后可手动打开。</div>
+              <button type="button" data-ui="cleanupDetails" class="text-button" hidden>查看失败详情</button>
+            </div>
             <button type="button" data-ui="cleanup" class="button cleanup-button" aria-haspopup="dialog">清理旧进程…</button>
           </div>
         </section>
@@ -108,6 +112,16 @@
             </span>
             <input type="checkbox" role="switch" data-preference="login" aria-labelledby="launcher-preview-login-label">
           </label>
+          <div class="registration-note" data-ui="registration" hidden>
+            <p class="muted" data-ui="registeredLauncher">
+              <span>已登记的启动器路径</span>
+              <code data-ui="registeredPath"></code>
+            </p>
+            <p class="muted" data-ui="registrationNote" data-tone="warning" role="status" hidden>
+              登录启动项指向另一位置的启动器。
+            </p>
+            <button class="button" type="button" data-ui="startupSwitch" hidden>将登录自启切换到此版本</button>
+          </div>
           <label class="setting">
             <span class="setting-copy">
               <span id="launcher-preview-silent-label">静默启动</span>
@@ -122,10 +136,6 @@
             </span>
             <input type="checkbox" role="switch" data-preference="autoLaunch" aria-labelledby="launcher-preview-auto-label">
           </label>
-          <p class="registration-note muted" data-ui="registrationNote" data-tone="warning" hidden>
-            登录时将运行另一位置的启动器。关闭「登录自启」后重新开启可切换到此版本。
-            <code>C:\Tools\CodexProxyLauncher\previous\CodexProxyLauncher.exe</code>
-          </p>
           <label class="setting close-setting">
             <span class="setting-copy">
               <span id="launcher-preview-close-label">关闭时最小化到托盘</span>
@@ -134,12 +144,14 @@
             <input type="checkbox" role="switch" data-preference="closeToTray" aria-labelledby="launcher-preview-close-label" checked>
           </label>
         </section>
+        <p class="muted" data-ui="settingsWarning" data-tone="warning" role="status" hidden></p>
       </div>
       <footer class="window-footer">
-        <span>version 0.1.1</span>
-        <button type="button" class="resize-grip" data-ui="resize" aria-label="调整窗口宽度" data-tooltip="拖动或用左右方向键调整窗口宽度"></button>
+        <span>version 0.2.1</span>
+        <button type="button" class="resize-grip" data-ui="resize" aria-label="调整窗口大小" data-tooltip="拖动或用方向键调整窗口大小，按 Enter 恢复默认大小"></button>
       </footer>
     </section>
+    <!-- END SETTINGS WINDOW -->
 
     <aside class="tray-rail" aria-label="托盘预览">
       <button type="button" data-ui="trayToggle" class="button tray-toggle" aria-expanded="true" aria-controls="launcher-preview-tray">
@@ -147,20 +159,15 @@
         <span>托盘菜单</span><i class="glyph chevron" data-lucide="chevron-down" aria-hidden="true"></i>
       </button>
       <section class="tray-menu" data-ui="trayMenu" id="launcher-preview-tray" aria-label="代理启动器托盘菜单">
-        <h2 class="tray-title"><i class="glyph" data-lucide="link-2" aria-hidden="true"></i>代理启动器</h2>
         <div class="tray-address" data-ui="trayAddress">
           <span data-ui="trayProtocol">HTTP</span>
           <span data-ui="trayEndpoint">127.0.0.1:7897</span>
         </div>
-        <button type="button" data-ui="trayLaunch" class="button primary tray-item">
-          <i class="glyph" data-lucide="play" aria-hidden="true"></i><span data-ui="trayLaunchText">使用代理启动 Codex</span>
+        <button type="button" data-ui="trayLaunch" class="tray-item">
+          <span data-ui="trayLaunchText">使用代理启动 Codex</span>
         </button>
-        <button type="button" data-ui="traySettings" class="tray-item">
-          <i class="glyph" data-lucide="settings" aria-hidden="true"></i>打开设置
-        </button>
-        <button type="button" data-ui="trayExit" class="tray-item tray-exit">
-          <i class="glyph" data-lucide="log-out" aria-hidden="true"></i>退出启动器
-        </button>
+        <button type="button" data-ui="traySettings" class="tray-item">打开设置</button>
+        <button type="button" data-ui="trayExit" class="tray-item tray-exit">退出启动器</button>
       </section>
       <button type="button" data-ui="reopen" class="button" hidden>重新打开启动器</button>
       <label class="scenario">
@@ -170,26 +177,30 @@
           <option value="idle">没有旧进程</option>
           <option value="proxyError">代理检测失败</option>
           <option value="launchError">启动请求失败</option>
+          <option value="cleanupError">清理请求失败</option>
           <option value="oldStartup">旧自启路径</option>
         </select>
       </label>
     </aside>
   </div>
 
+  <!-- BEGIN SETTINGS DIALOGS -->
   <dialog data-ui="confirmation" aria-labelledby="launcher-preview-confirm-title" aria-describedby="launcher-preview-confirm-description">
     <h2 id="launcher-preview-confirm-title">清理 Codex 旧进程？</h2>
     <p id="launcher-preview-confirm-description">这会关闭当前 Windows 会话中的 Codex。<br>正在进行的任务可能中断。</p>
     <div class="dialog-actions">
-      <button type="button" data-ui="cancelCleanup" class="button">取消</button>
+      <button type="button" data-ui="cancelCleanup" class="button" autofocus>取消</button>
       <button type="button" data-ui="confirmCleanup" class="button destructive">确认清理</button>
     </div>
   </dialog>
   <dialog data-ui="failure" aria-labelledby="launcher-preview-failure-title">
     <h2 id="launcher-preview-failure-title">启动失败</h2>
-    <p>Windows 未能接受 Codex 的启动请求。</p>
+    <p data-ui="failureMessage">Windows 未能接受 Codex 的启动请求。</p>
     <div class="dialog-actions"><button type="button" data-ui="closeFailure" class="button primary">确定</button></div>
   </dialog>
+  <!-- END SETTINGS DIALOGS -->
 </div>
+<!-- BEGIN SETTINGS STYLES -->
 <style>
   #launcher-ui-preview {
     --launcher-background: light-dark(#f5f7f4, #181d1a);
@@ -248,6 +259,11 @@
     container-type: inline-size;
   }
   #launcher-ui-preview .desktop[data-window="maximized"] .window { width: 100%; border-radius: 3px; }
+  #launcher-ui-preview .window[data-resized="true"] {
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    height: var(--launcher-window-height);
+  }
+  #launcher-ui-preview .window[data-resized="true"] .settings { overflow: auto; }
   #launcher-ui-preview .title-bar {
     display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center;
     gap: 8px; padding: 8px 9px 7px 19px;
@@ -344,7 +360,8 @@
   #launcher-ui-preview .help-popup p { margin-top: 4px; }
   #launcher-ui-preview .cleanup { border-top: 1px solid var(--launcher-border); margin-top: 5px; padding-top: 7px; }
   #launcher-ui-preview .close-setting { border-top: 1px solid var(--launcher-border); margin-top: 4px; padding-top: 7px; }
-  #launcher-ui-preview .registration-note { padding: 3px 0 5px; overflow-wrap: anywhere; }
+  #launcher-ui-preview .registration-note { display: grid; justify-items: start; gap: 4px; padding: 3px 0 5px; overflow-wrap: anywhere; }
+  #launcher-ui-preview .registration-note p { margin: 0; }
   #launcher-ui-preview .registration-note code { display: block; font: 11px/1.4 Consolas, monospace; }
   #launcher-ui-preview input[role="switch"] {
     appearance: none; position: relative; width: 40px; height: 21px; margin: 0;
@@ -362,7 +379,7 @@
     padding: 4px 7px 4px 20px; border-top: 1px solid var(--launcher-border); color: var(--launcher-muted); font-size: 12px;
   }
   #launcher-ui-preview .resize-grip {
-    border: 0; background: transparent; width: 26px; height: 24px; padding: 5px; touch-action: none; cursor: ew-resize;
+    border: 0; background: transparent; width: 26px; height: 24px; padding: 5px; touch-action: none; cursor: nwse-resize;
   }
   #launcher-ui-preview .resize-grip::before {
     content: ""; display: block; width: 100%; height: 100%;
@@ -375,28 +392,22 @@
   #launcher-ui-preview .tray-toggle .chevron { margin-inline-start: auto; }
   #launcher-ui-preview .tray-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
   #launcher-ui-preview .tray-menu {
-    background: var(--launcher-menu); border: 1px solid var(--launcher-border); border-radius: 12px; padding: 11px;
-    box-shadow: 0 4px 16px var(--launcher-shadow); display: grid; gap: 4px; min-width: 0;
+    color-scheme: light dark;
+    color: CanvasText; background: Canvas; border: 1px solid GrayText; border-radius: 4px; padding: 4px;
+    box-shadow: 0 4px 16px var(--launcher-shadow); display: grid; min-width: 0;
   }
-  #launcher-ui-preview .tray-title { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 14px; }
-  #launcher-ui-preview .tray-title .glyph { color: var(--launcher-muted); }
   #launcher-ui-preview .tray-address {
-    display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 2px 0 4px;
-    min-width: 0; background: var(--launcher-soft); border-radius: 6px; color: var(--launcher-muted); font-size: 12px;
+    display: flex; align-items: center; gap: 4px; padding: 5px 8px;
+    min-width: 0; color: GrayText; font-size: 13px;
   }
-  #launcher-ui-preview .tray-address[data-invalid="true"] { background: var(--launcher-error-surface); color: var(--launcher-error); }
   #launcher-ui-preview .tray-address > :last-child { min-width: 0; overflow-wrap: anywhere; }
-  #launcher-ui-preview .tray-address:not([data-invalid="true"]) > :last-child { font-family: Consolas, monospace; border-inline-start: 1px solid var(--launcher-control); padding-inline-start: 8px; color: var(--launcher-ink); }
   #launcher-ui-preview .tray-item {
-    display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 8px;
-    background: transparent; border: 1px solid transparent; border-radius: 6px; text-align: start; font-size: 13px;
+    min-height: 26px; padding: 4px 8px;
+    background: transparent; border: 0; text-align: start; font-size: 13px;
   }
-  #launcher-ui-preview .tray-item:hover:not(:disabled) { background: var(--launcher-soft); }
-  #launcher-ui-preview .tray-item.primary { min-height: 36px; }
-  #launcher-ui-preview .tray-item.primary:hover:not(:disabled) { background: var(--launcher-accent-hover); }
-  #launcher-ui-preview .tray-item:disabled { color: var(--launcher-muted); }
-  #launcher-ui-preview .tray-item.primary[data-busy="true"] { background: var(--launcher-selection); color: var(--launcher-success); }
-  #launcher-ui-preview .tray-exit { margin-top: 2px; border-top-color: var(--launcher-border); border-start-start-radius: 0; border-start-end-radius: 0; }
+  #launcher-ui-preview .tray-item:hover:not(:disabled) { color: HighlightText; background: Highlight; }
+  #launcher-ui-preview .tray-item:disabled { color: GrayText; }
+  #launcher-ui-preview .tray-exit { margin-top: 3px; border-top: 1px solid GrayText; }
   #launcher-ui-preview .scenario { display: grid; gap: 3px; margin-top: 2px; color: var(--launcher-muted); font-size: 12px; }
   #launcher-ui-preview .scenario select {
     width: 100%; min-height: 33px; padding: 5px 7px; border: 1px solid var(--launcher-border); border-radius: 5px;
@@ -409,6 +420,8 @@
   }
   #launcher-ui-preview dialog::backdrop { background: light-dark(#1c2a224c, #080e0a70); }
   #launcher-ui-preview dialog p { margin: 8px 0 14px; }
+  #launcher-ui-preview dialog [data-ui="failureMessage"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #launcher-ui-preview [data-ui="settingsWarning"], #launcher-ui-preview [data-ui="registrationNote"] { white-space: pre-line; overflow-wrap: anywhere; }
   #launcher-ui-preview .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   #launcher-ui-preview .dialog-actions .button { min-width: 82px; }
 
@@ -444,6 +457,7 @@
     #launcher-ui-preview *, #launcher-ui-preview *::before { transition: none !important; }
   }
 </style>
+<!-- END SETTINGS STYLES -->
 <script>
   (() => {
     const root = document.getElementById("launcher-ui-preview");
@@ -459,7 +473,7 @@
       dateStyle: "short", timeStyle: "medium", hourCycle: "h23"
     });
     const state = {
-      mode: "normal", width: 0, trayOpen: true, scene: "normal", oldStartup: false, codexRunning: true,
+      mode: "normal", trayOpen: true, scene: "normal", oldStartup: false, codexRunning: true,
       operation: "", checkRunning: false, launchAt: null, launchStatus: ["尚未启动", "neutral"],
       cleanupStatus: [cleanupDescription, "neutral"], tcp: idleTest, http: idleTest,
       saveStatus: ["更改将自动保存", "neutral"]
@@ -529,29 +543,33 @@
       setText(ui.test, state.checkRunning ? "检测中…" : "检测代理");
 
       ui.launch.disabled = !proxy.endpoint || blocked;
-      ui.cleanup.disabled = Boolean(state.operation);
+      ui.cleanup.disabled = blocked;
       setText(ui.launch, launching ? "正在启动 Codex…" : launchLabel);
       setText(ui.cleanup, cleaning ? "正在清理…" : cleanupLabel);
       setStatus(ui.launchStatus, state.launchStatus);
       setStatus(ui.cleanupStatus, state.cleanupStatus);
       ui.launchDetails.hidden = state.launchStatus[1] !== "error";
+      ui.cleanupDetails.hidden = state.cleanupStatus[1] !== "error";
       ui.launchTime.hidden = !state.launchAt;
       if (state.launchAt) {
         ui.launchTime.dateTime = state.launchAt.toISOString();
         setText(ui.launchTime, formatTime.format(state.launchAt));
       }
-      ui.registrationNote.hidden = !state.oldStartup || !preferences.login.checked;
+      ui.registration.hidden = !preferences.login.checked;
+      ui.registrationNote.hidden = !state.oldStartup;
+      ui.startupSwitch.hidden = !state.oldStartup;
+      setText(ui.registeredPath, state.oldStartup
+        ? "C:\\Tools\\CodexProxyLauncher\\previous\\CodexProxyLauncher.exe"
+        : "C:\\Tools\\CodexProxyLauncher\\codex-proxy-launcher.exe");
 
       ui.trayToggle.hidden = exited;
       ui.trayToggle.setAttribute("aria-expanded", String(state.trayOpen && !exited));
       ui.trayMenu.hidden = !state.trayOpen || exited;
-      ui.trayAddress.dataset.invalid = String(!proxy.endpoint);
       ui.trayProtocol.hidden = !proxy.endpoint;
       setText(ui.trayEndpoint, proxy.endpoint || "请在设置中修正代理地址");
       ui.trayLaunch.disabled = !proxy.endpoint || blocked;
-      ui.trayLaunch.dataset.busy = String(launching);
       setText(ui.trayLaunchText, launching ? "正在启动 Codex…" : launchLabel);
-      ui.trayExit.disabled = blocked;
+      ui.trayExit.disabled = cleaning || modalOpen;
       ui.scene.disabled = blocked;
       ui.reopen.hidden = !exited;
     }
@@ -632,9 +650,11 @@
       state.cleanupStatus = ["正在等待 Codex 进程退出…", "working"];
       render();
       setTimeout(() => {
-        state.cleanupStatus = state.codexRunning ? ["清理完成，Codex 已退出。", "success"]
+        const failed = state.scene === "cleanupError";
+        state.cleanupStatus = failed ? ["清理失败", "error"]
+          : state.codexRunning ? ["清理完成，Codex 已退出。", "success"]
           : ["当前没有需要清理的 Codex 进程。", "neutral"];
-        state.codexRunning = false;
+        if (!failed) state.codexRunning = false;
         state.operation = "";
         render();
       }, 700);
@@ -684,10 +704,25 @@
       })?.catch(() => {});
     }
 
-    function resizeTo(width) {
+    function resizeTo(width, height) {
       const desktopWidth = ui.desktop.clientWidth;
-      state.width = Math.round(Math.max(Math.min(320, desktopWidth), width));
-      ui.window.style.setProperty("--launcher-window-width", state.width + "px");
+      const wide = Math.round(Math.max(Math.min(320, desktopWidth), width));
+      ui.window.style.setProperty("--launcher-window-width", wide + "px");
+      ui.window.style.setProperty("--launcher-window-height", Math.round(Math.max(256, height)) + "px");
+      ui.window.dataset.resized = "true";
+      showHelp(false);
+    }
+
+    function resetSize() {
+      delete ui.window.dataset.resized;
+      ui.window.style.removeProperty("--launcher-window-width");
+      ui.window.style.removeProperty("--launcher-window-height");
+    }
+
+    function showFailure(title, detail) {
+      ui.failure.querySelector("h2").textContent = title;
+      ui.failureMessage.textContent = detail;
+      ui.failure.showModal();
     }
 
     for (const input of [ui.host, ui.port]) input.addEventListener("input", editProxy);
@@ -701,6 +736,11 @@
       markSaved();
       save();
     });
+    ui.startupSwitch.addEventListener("click", () => {
+      state.oldStartup = false;
+      markSaved();
+      render();
+    });
     ui.test.addEventListener("click", testProxy);
     ui.launch.addEventListener("click", launch);
     ui.trayLaunch.addEventListener("click", launch);
@@ -711,7 +751,8 @@
     ui.confirmation.addEventListener("close", render);
     ui.confirmCleanup.addEventListener("click", cleanup);
     ui.cancelCleanup.addEventListener("click", () => { ui.confirmation.close(); render(); });
-    ui.launchDetails.addEventListener("click", () => ui.failure.showModal());
+    ui.launchDetails.addEventListener("click", () => showFailure("启动失败", "Windows 未能接受 Codex 的启动请求。"));
+    ui.cleanupDetails.addEventListener("click", () => showFailure("清理失败", "请在任务管理器中结束以下进程，然后重试。"));
     ui.closeFailure.addEventListener("click", () => ui.failure.close());
     ui.minimize.addEventListener("click", hideWindow);
     ui.maximize.addEventListener("click", () => {
@@ -728,7 +769,7 @@
     });
     ui.scene.addEventListener("change", () => {
       state.scene = ui.scene.value;
-      state.codexRunning = state.scene === "normal" || state.scene === "oldStartup";
+      state.codexRunning = ["normal", "oldStartup", "cleanupError"].includes(state.scene);
       state.oldStartup = state.scene === "oldStartup";
       if (state.oldStartup) preferences.login.checked = true;
       state.launchAt = null;
@@ -755,24 +796,29 @@
     });
     ui.resize.addEventListener("pointerdown", event => {
       if (event.button !== 0) return;
-      drag = { id: event.pointerId, x: event.clientX, width: ui.window.getBoundingClientRect().width };
+      const { width, height } = ui.window.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height };
       ui.resize.setPointerCapture(event.pointerId);
     });
     ui.resize.addEventListener("pointermove", event => {
-      if (drag?.id === event.pointerId) resizeTo(drag.width + event.clientX - drag.x);
+      if (drag?.id === event.pointerId) resizeTo(drag.width + event.clientX - drag.x, drag.height + event.clientY - drag.y);
     });
     ui.resize.addEventListener("lostpointercapture", () => { drag = null; });
     ui.resize.addEventListener("keydown", event => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        resetSize();
+        return;
+      }
+      const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!delta) return;
       event.preventDefault();
-      const width = ui.window.getBoundingClientRect().width;
-      if (event.key === "ArrowRight" && state.width > width) return;
-      resizeTo(width + (event.key === "ArrowLeft" ? -24 : 24));
+      const { width, height } = ui.window.getBoundingClientRect();
+      const step = event.shiftKey ? 64 : 16;
+      resizeTo(width + delta[0] * step, height + delta[1] * step);
     });
-    ui.resize.addEventListener("dblclick", () => {
-      state.width = 0;
-      ui.window.style.removeProperty("--launcher-window-width");
-    });
+    ui.resize.addEventListener("dblclick", resetSize);
 
     restore(window.openai?.widgetState);
     render();

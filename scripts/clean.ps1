@@ -1,33 +1,25 @@
-[CmdletBinding(SupportsShouldProcess = $true)]
+#requires -Version 7.0
+[CmdletBinding(SupportsShouldProcess)]
 param()
 
 $ErrorActionPreference = 'Stop'
-$projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
-# Fixed allowlist: keep source, research, installed SDK, NuGet cache and final release.
-$relativePaths = @(
-    'src\CodexProxyLauncher\bin',
-    'src\CodexProxyLauncher\obj',
-    '.tools\dotnet-install.ps1',
-    '.tools\dotnet-releases.json',
-    '.tools\dotnet-sdk-win-x64.zip'
-)
-
-foreach ($relativePath in $relativePaths) {
-    $candidate = [IO.Path]::GetFullPath((Join-Path $projectRoot $relativePath))
-    if (-not $candidate.StartsWith($projectRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Cleanup target is outside the project: $candidate"
+$root = (Get-Item -LiteralPath (Split-Path -Parent $PSScriptRoot)).FullName.TrimEnd('\')
+foreach ($relative in 'dist', 'frontend/generated', 'src-tauri/target', 'src-tauri/gen') {
+    $path = Join-Path $root $relative
+    if (-not (Test-Path -LiteralPath $path)) { continue }
+    $item = Get-Item -LiteralPath $path -Force
+    if (-not $item.FullName.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase) -or
+        -not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected generated directory '$($item.FullName)'."
     }
-    if (-not (Test-Path -LiteralPath $candidate)) { continue }
-    # Reject redirected paths, including parent directories, before recursive removal.
-    $cursor = Get-Item -LiteralPath $candidate -Force
-    while ($cursor.FullName -ne $projectRoot) {
-        if (($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "Refusing cleanup through a reparse point: $($cursor.FullName)"
+    $parent = $item.Parent
+    while ($parent.FullName -ne $root) {
+        if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Generated directory '$($item.FullName)' is inside a reparse point."
         }
-        $cursor = Get-Item -LiteralPath (Split-Path -Parent $cursor.FullName) -Force
+        $parent = $parent.Parent
     }
-    if ($PSCmdlet.ShouldProcess($candidate, 'Remove generated files')) {
-        Remove-Item -LiteralPath $candidate -Recurse -Force
-        Write-Output "Removed: $relativePath"
+    if ($PSCmdlet.ShouldProcess($item.FullName, 'Remove generated build output')) {
+        Remove-Item -LiteralPath $item.FullName -Recurse -Force
     }
 }

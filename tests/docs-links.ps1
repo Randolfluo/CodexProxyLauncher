@@ -6,11 +6,11 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectReadme = Join-Path $projectRoot 'README.md'
 $previewPath = Join-Path $projectRoot 'docs/ui-preview.html'
-$releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releases">'
+$releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releases/latest">'
 $documentRoots = @(
     $projectRoot
     (Join-Path $projectRoot 'scripts')
-    (Join-Path $projectRoot 'src/CodexProxyLauncher')
+    (Join-Path $projectRoot 'src-tauri')
     (Join-Path $projectRoot 'tests')
 )
 
@@ -27,10 +27,13 @@ foreach ($document in $documents) {
             }
         }
         if (-not $intro.Contains($releaseLink)) {
-            throw 'The project README introduction must link to GitHub Releases.'
+            throw 'The project README introduction must link to the latest GitHub Release.'
         }
         if (-not $html.Contains('<a href="docs/ui-preview.html">')) {
             throw 'The project README must link to the UI preview.'
+        }
+        if (-not $html.Contains('<a href="https://github.com/Randolfluo/CodexProxyLauncher/actions/workflows/release.yml">')) {
+            throw 'The project README must link to the Windows build and release workflow.'
         }
 
         $quickStart = [regex]::Match($html, '(?s)<h2\b[^>]*>快速开始</h2>.*?(?<steps><ol\b[^>]*>.*?</ol>)')
@@ -76,16 +79,14 @@ if ($fragment -match '<(?:!doctype|html|head|body)\b') {
     throw 'The Codex preview fragment must fit inside an existing HTML document.'
 }
 
-$projectFile = Join-Path $projectRoot 'src/CodexProxyLauncher/CodexProxyLauncher.csproj'
-$project = [xml](Get-Content -Raw -Encoding utf8 -LiteralPath $projectFile)
-$version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+$version = (Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
 $previewVersionPattern = '>version\s+' + [regex]::Escape($version) + '\s*</span>'
 if ($fragment -notmatch $previewVersionPattern) {
     throw "The UI preview footer must display the launcher version $version."
 }
 
 $controls = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach ($match in [regex]::Matches($fragment, '\bdata-ui="(?<name>[^"]+)"')) {
+foreach ($match in [regex]::Matches($fragment, '<[a-z][a-z0-9-]*\b[^<>]*\bdata-ui="(?<name>[^"]+)"')) {
     $name = $match.Groups['name'].Value
     if (-not $controls.Add($name)) {
         throw "Duplicate UI preview control '$name'."
