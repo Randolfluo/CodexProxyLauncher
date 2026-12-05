@@ -12,6 +12,7 @@ test("the desktop uses the preview's settings, controls, dialogs and theme style
   for (const element of [
     "host", "port", "test", "launch", "launchTime", "cleanup", "cleanupDetails", "confirmation", "cancelCleanup",
     "confirmCleanup", "settingsWarning", "failureMessage", "minimize", "maximize", "close", "resize",
+    "registration", "registeredPath", "registrationNote", "startupSwitch",
   ]) {
     assert.match(html, new RegExp(`data-ui="${element}"`));
   }
@@ -20,6 +21,14 @@ test("the desktop uses the preview's settings, controls, dialogs and theme style
   assert.match(css, /\[data-theme="dark"\]/);
   assert.match(css, /@container \(max-width: 395px\)/);
   assert.doesNotMatch(html, /<script|data-ui="scene"|data-ui="trayMenu"/);
+});
+
+test("the preview can switch its example login registration to this copy", () => {
+  assert.match(html, /data-ui="startupSwitch" hidden>将登录自启切换到此版本/);
+  assert.match(preview, /ui\.startupSwitch\.addEventListener\("click", \(\) => \{\s*state\.oldStartup = false;/);
+  assert.match(preview, /ui\.startupSwitch\.hidden = !state\.oldStartup/);
+  assert.match(css, /\.registration-note \{[^}]*overflow-wrap: anywhere/);
+  assert.doesNotMatch(css, /\.registration-note \{[^}]*white-space: pre-line/);
 });
 
 test("the shared fragment has unique ids and resolvable accessible label references", () => {

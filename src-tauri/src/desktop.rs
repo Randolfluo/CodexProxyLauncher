@@ -60,6 +60,7 @@ pub fn run(mode: DesktopMode, instance: &DesktopInstance) -> tauri::Result<()> {
             snapshot,
             edit_settings,
             change_startup,
+            switch_startup,
             launch_codex,
             request_cleanup,
             confirm_cleanup,
@@ -316,6 +317,8 @@ fn publish(app: &AppHandle) {
 }
 
 fn open_settings(app: &AppHandle) {
+    let status = app.state::<Desktop>().registration.status(false);
+    update_startup(app, status);
     if let Err(error) = show_settings(app) {
         win::message(&format!("无法打开设置窗口。\n{error}"), true);
     }
@@ -405,15 +408,33 @@ fn edit_settings(app: AppHandle, draft: Draft) {
 }
 
 #[tauri::command]
-fn change_startup(app: AppHandle, enabled: bool) {
+fn change_startup(app: AppHandle, enabled: bool) -> Snapshot {
+    let status = app.state::<Desktop>().registration.change(enabled);
+    update_startup(&app, status)
+}
+
+#[tauri::command]
+fn switch_startup(app: AppHandle, expected_path: String) -> Snapshot {
+    let status = app
+        .state::<Desktop>()
+        .registration
+        .switch(std::path::Path::new(&expected_path));
+    update_startup(&app, status)
+}
+
+fn update_startup(app: &AppHandle, status: StartupStatus) -> Snapshot {
     let desktop = app.state::<Desktop>();
-    let status = desktop.registration.change(enabled);
-    {
+    let snapshot = {
         let mut model = desktop.model.lock().unwrap();
+        if model.data.startup == status {
+            return model.data.clone();
+        }
         model.data.startup = status;
         model.touch();
-    }
-    publish(&app);
+        model.data.clone()
+    };
+    publish(app);
+    snapshot
 }
 
 #[tauri::command]

@@ -17,6 +17,17 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
+    if cli::is_startup_migration(&args) {
+        return match startup::Registration::for_current_user()
+            .and_then(|registration| registration.transfer_for_install())
+        {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let result = if let Some(mode) = DesktopMode::from_args(&args) {
         run_desktop(mode)
     } else {
@@ -36,8 +47,9 @@ fn main() -> ExitCode {
 }
 
 fn run_desktop(mode: DesktopMode) -> Result<u8, String> {
+    let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     if let Some(instance) =
-        win::DesktopInstance::acquire(mode).map_err(|error| error.to_string())?
+        win::DesktopInstance::acquire(mode, &executable).map_err(|error| error.to_string())?
     {
         desktop::run(mode, &instance)
             .map_err(|error| format!("无法运行 Codex Proxy Launcher。\n{error}"))?;

@@ -21,7 +21,7 @@ npm ci
 
 ```powershell
 .\scripts\verify-release.ps1 -WithInstaller
-.\scripts\verify-release.ps1 -Tag v0.2.0 -WithInstaller
+.\scripts\verify-release.ps1 -Tag v0.2.1 -WithInstaller
 ```
 
 验证脚本检查 TypeScript、Rust 测试、Clippy、文档和发布产物，输出带哈希的独立目录。带 `-Tag` 时也检查标签和应用版本。版本号由 [package.json](../package.json) 提供，Rust 清单和浏览器预览随版本同步更新。[测试说明](../tests/README.md)

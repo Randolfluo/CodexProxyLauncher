@@ -1,6 +1,7 @@
 pub const DEFAULT_PROXY: &str = "http://127.0.0.1:7897";
 pub const SIGN_IN_ARGUMENT: &str = "--boot";
 pub const TRAY_ARGUMENT: &str = "--tray";
+const MIGRATE_STARTUP_ARGUMENT: &str = "--migrate-startup";
 pub const HELP: &str = "Codex Proxy Launcher
 
 Double-click to open settings. Automatic Codex startup applies at Windows sign-in.
@@ -94,9 +95,26 @@ pub fn is_diagnostic(args: &[String]) -> bool {
         .any(|arg| arg.eq_ignore_ascii_case("--self-test"))
 }
 
+pub fn is_startup_migration(args: &[String]) -> bool {
+    matches!(args, [argument] if argument.eq_ignore_ascii_case(MIGRATE_STARTUP_ARGUMENT))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_installer_mode_requires_a_single_exact_argument() {
+        assert!(is_startup_migration(&["--MIGRATE-STARTUP".into()]));
+        assert!(!is_startup_migration(&[
+            "--self-test".into(),
+            "--migrate-startup".into(),
+        ]));
+        assert!(!is_startup_migration(&[
+            "--proxy".into(),
+            "--migrate-startup".into(),
+        ]));
+    }
 
     #[test]
     fn only_desktop_modes_can_automatically_open_or_launch_at_login() {

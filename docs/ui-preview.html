@@ -112,6 +112,16 @@
             </span>
             <input type="checkbox" role="switch" data-preference="login" aria-labelledby="launcher-preview-login-label">
           </label>
+          <div class="registration-note" data-ui="registration" hidden>
+            <p class="muted" data-ui="registeredLauncher">
+              <span>已登记的启动器路径</span>
+              <code data-ui="registeredPath"></code>
+            </p>
+            <p class="muted" data-ui="registrationNote" data-tone="warning" role="status" hidden>
+              登录启动项指向另一位置的启动器。
+            </p>
+            <button class="button" type="button" data-ui="startupSwitch" hidden>将登录自启切换到此版本</button>
+          </div>
           <label class="setting">
             <span class="setting-copy">
               <span id="launcher-preview-silent-label">静默启动</span>
@@ -126,10 +136,6 @@
             </span>
             <input type="checkbox" role="switch" data-preference="autoLaunch" aria-labelledby="launcher-preview-auto-label">
           </label>
-          <p class="registration-note muted" data-ui="registrationNote" data-tone="warning" hidden>
-            登录时将运行另一位置的启动器。关闭「登录自启」后重新开启可切换到此版本。
-            <code>C:\Tools\CodexProxyLauncher\previous\CodexProxyLauncher.exe</code>
-          </p>
           <label class="setting close-setting">
             <span class="setting-copy">
               <span id="launcher-preview-close-label">关闭时最小化到托盘</span>
@@ -141,7 +147,7 @@
         <p class="muted" data-ui="settingsWarning" data-tone="warning" role="status" hidden></p>
       </div>
       <footer class="window-footer">
-        <span>version 0.2.0</span>
+        <span>version 0.2.1</span>
         <button type="button" class="resize-grip" data-ui="resize" aria-label="调整窗口大小" data-tooltip="拖动或用方向键调整窗口大小，按 Enter 恢复默认大小"></button>
       </footer>
     </section>
@@ -354,7 +360,8 @@
   #launcher-ui-preview .help-popup p { margin-top: 4px; }
   #launcher-ui-preview .cleanup { border-top: 1px solid var(--launcher-border); margin-top: 5px; padding-top: 7px; }
   #launcher-ui-preview .close-setting { border-top: 1px solid var(--launcher-border); margin-top: 4px; padding-top: 7px; }
-  #launcher-ui-preview .registration-note { padding: 3px 0 5px; overflow-wrap: anywhere; }
+  #launcher-ui-preview .registration-note { display: grid; justify-items: start; gap: 4px; padding: 3px 0 5px; overflow-wrap: anywhere; }
+  #launcher-ui-preview .registration-note p { margin: 0; }
   #launcher-ui-preview .registration-note code { display: block; font: 11px/1.4 Consolas, monospace; }
   #launcher-ui-preview input[role="switch"] {
     appearance: none; position: relative; width: 40px; height: 21px; margin: 0;
@@ -414,7 +421,7 @@
   #launcher-ui-preview dialog::backdrop { background: light-dark(#1c2a224c, #080e0a70); }
   #launcher-ui-preview dialog p { margin: 8px 0 14px; }
   #launcher-ui-preview dialog [data-ui="failureMessage"] { white-space: pre-wrap; overflow-wrap: anywhere; }
-  #launcher-ui-preview [data-ui="settingsWarning"], #launcher-ui-preview .registration-note { white-space: pre-line; overflow-wrap: anywhere; }
+  #launcher-ui-preview [data-ui="settingsWarning"], #launcher-ui-preview [data-ui="registrationNote"] { white-space: pre-line; overflow-wrap: anywhere; }
   #launcher-ui-preview .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   #launcher-ui-preview .dialog-actions .button { min-width: 82px; }
 
@@ -548,7 +555,12 @@
         ui.launchTime.dateTime = state.launchAt.toISOString();
         setText(ui.launchTime, formatTime.format(state.launchAt));
       }
-      ui.registrationNote.hidden = !state.oldStartup || !preferences.login.checked;
+      ui.registration.hidden = !preferences.login.checked;
+      ui.registrationNote.hidden = !state.oldStartup;
+      ui.startupSwitch.hidden = !state.oldStartup;
+      setText(ui.registeredPath, state.oldStartup
+        ? "C:\\Tools\\CodexProxyLauncher\\previous\\CodexProxyLauncher.exe"
+        : "C:\\Tools\\CodexProxyLauncher\\codex-proxy-launcher.exe");
 
       ui.trayToggle.hidden = exited;
       ui.trayToggle.setAttribute("aria-expanded", String(state.trayOpen && !exited));
@@ -723,6 +735,11 @@
       if (control === preferences.login) state.oldStartup = false;
       markSaved();
       save();
+    });
+    ui.startupSwitch.addEventListener("click", () => {
+      state.oldStartup = false;
+      markSaved();
+      render();
     });
     ui.test.addEventListener("click", testProxy);
     ui.launch.addEventListener("click", launch);

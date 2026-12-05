@@ -42,6 +42,8 @@ $cases = @(
     @{ Name = 'case-insensitive options'; Args = @('--SELF-TEST', '-APPID', 'Case!App'); Code = 0; Text = 'AppId: Case!App' },
     @{ Name = 'explicit restart self-test'; Args = @('--self-test', '--RESTART-RUNNING', '--proxy', 'http://127.0.0.1:7890', '--app-id', 'Fixture!App'); Code = 0; Text = 'AppId: Fixture!App'; Restart = 'enabled' },
     @{ Name = 'restart switch as literal value'; Args = @('--self-test', '--app-id', '--restart-running'); Code = 0; Text = 'AppId: --restart-running'; Restart = 'disabled' },
+    @{ Name = 'installer switch as literal value'; Args = @('--self-test', '--app-id', '--migrate-startup'); Code = 0; Text = 'AppId: --migrate-startup'; Restart = 'disabled' },
+    @{ Name = 'installer mode rejects mixed options'; Args = @('--self-test', '--migrate-startup'); Code = 2; Text = 'Unknown option: --migrate-startup' },
     @{ Name = 'literal parameter data'; Args = @('--self-test', '--app-id', $literal); Code = 0; Text = ('AppId: ' + $literal) },
     @{ Name = 'last proxy wins'; Args = @('--self-test', '-proxy', 'one', '--proxy', 'two'); Code = 0; Text = 'Proxy: two' },
     @{ Name = 'maximum length ASCII values'; Args = @('--self-test', '--proxy', ('a' * 2048), '--app-id', ('b' * 2048)); Code = 0; Text = ('AppId: ' + ('b' * 2048)) },

@@ -26,7 +26,13 @@ type Snapshot = {
   version: string;
   draft: Draft;
   validation: { host: boolean; port: boolean };
-  startup: { enabled: boolean; canEdit: boolean; warning?: string };
+  startup: {
+    enabled: boolean;
+    canEdit: boolean;
+    registeredPath?: string;
+    canSwitch: boolean;
+    warning?: string;
+  };
   settingsWarning?: string;
   save: Status;
   probe: { tcp: Status; http: Status };
@@ -55,6 +61,7 @@ const preferences = {
 };
 const testButton = element<HTMLButtonElement>("test");
 const launchButton = element<HTMLButtonElement>("launch");
+const startupSwitch = element<HTMLButtonElement>("startupSwitch");
 const cleanupButton = element<HTMLButtonElement>("cleanup");
 const closeButton = element<HTMLButtonElement>("close");
 const maximizeButton = element<HTMLButtonElement>("maximize");
@@ -68,6 +75,7 @@ const dateFormat = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeSt
 let snapshot: Snapshot | undefined;
 let pendingEdit: Promise<void> = Promise.resolve();
 let helpTimer = 0;
+let updatingStartup = false;
 
 function setStatus(name: string, status: Status) {
   const target = element(name);
@@ -114,9 +122,7 @@ function applySnapshot(next: Snapshot) {
     root.querySelector(".window-footer span")!.textContent = `version ${next.version}`;
   }
   snapshot = next;
-  preferences.login.checked = next.startup.enabled;
-  preferences.login.disabled = !next.startup.canEdit;
-  optionalText("registrationNote", next.startup.warning);
+  renderStartup(next.startup);
   optionalText("settingsWarning", next.settingsWarning);
 
   const invalid = next.validation.host || next.validation.port;
@@ -163,6 +169,32 @@ async function afterEdits<T>(command: string, args?: Record<string, unknown>): P
   return invoke<T>(command, args);
 }
 
+function renderStartup(state: Snapshot["startup"]) {
+  preferences.login.checked = state.enabled;
+  preferences.login.disabled = updatingStartup || !state.canEdit;
+  element("registration").hidden = !state.registeredPath && !state.warning;
+  element("registeredLauncher").hidden = !state.registeredPath;
+  element("registeredPath").textContent = state.registeredPath ?? "";
+  optionalText("registrationNote", state.warning);
+  startupSwitch.hidden = !state.canSwitch;
+  startupSwitch.disabled = updatingStartup;
+}
+
+async function updateStartup(command: string, args: Record<string, unknown>) {
+  if (updatingStartup) return;
+  updatingStartup = true;
+  preferences.login.disabled = true;
+  startupSwitch.disabled = true;
+  try {
+    applySnapshot(await afterEdits<Snapshot>(command, args));
+  } catch (error) {
+    showUnexpected(error);
+  } finally {
+    updatingStartup = false;
+    if (snapshot) renderStartup(snapshot.startup);
+  }
+}
+
 async function windowAction(action: string, largeStep = false) {
   await afterEdits("window_action", { action, largeStep });
   if (action === "maximize") await refreshWindowState();
@@ -200,13 +232,11 @@ async function start() {
     input.addEventListener("change", saveEdit);
   }
   preferences.login.addEventListener("change", () => {
-    const enabled = preferences.login.checked;
-    preferences.login.disabled = true;
-    void afterEdits("change_startup", { enabled }).catch(error => {
-      preferences.login.disabled = !snapshot?.startup.canEdit;
-      preferences.login.checked = snapshot?.startup.enabled ?? false;
-      showUnexpected(error);
-    });
+    void updateStartup("change_startup", { enabled: preferences.login.checked });
+  });
+  startupSwitch.addEventListener("click", () => {
+    const expectedPath = snapshot?.startup.registeredPath;
+    if (expectedPath) void updateStartup("switch_startup", { expectedPath });
   });
   launchButton.addEventListener("click", () => void afterEdits("launch_codex").catch(showUnexpected));
   testButton.addEventListener("click", () => void afterEdits("check_proxy").catch(showUnexpected));

@@ -28,7 +28,9 @@ Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app thro
 
 EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应的 `.exe.sha256` 文件核对。
 
-新版继续使用 `%LOCALAPPDATA%\CodexProxyLauncher\settings.json`，可直接读取旧版的代理和界面设置。切换前请从托盘退出当前版本。若要恢复旧版本，退出当前启动器后打开原 EXE。原来自启指向另一份仍存在的 EXE 时，可在目标版本中关闭再开启「登录自启」。
+新版继续使用 `%LOCALAPPDATA%\CodexProxyLauncher\settings.json`，可直接读取旧版的代理和界面设置。如果新版提示另一份启动器正在运行，请从旧版托盘菜单选择「退出启动器」，新版会接着打开。要恢复旧版，可从新版托盘退出后打开原 EXE。
+
+安装版会把已经登记的登录项迁移到新安装路径。便携版在设置里显示已登记的路径，点击「将登录自启切换到此版本」即可更新。Windows 的「设置 → 应用 → 启动」也可管理这条启动项。
 
 ## 配置 Codex Desktop 的 HTTP 代理
 
@@ -47,7 +49,7 @@ EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应
 - **登录自启后使用代理启动 Codex**默认关闭。开启后，登录自启时使用已保存的代理启动 Codex。
 - **关闭时最小化到托盘**默认开启。关闭此选项后，点关闭按钮或按 Alt+F4 会退出启动器。托盘图标的右键菜单也可退出。
 
-如果原来登记的 EXE 已被删除，将新版 EXE 放在固定目录并双击一次，启动器会把失效的登记更新为当前路径。如果登记指向另一份仍存在的 EXE，可在需要自启的版本里关闭再开启登录自启。Windows 的「设置 → 应用 → 启动」也可管理该启动项。
+如果原来登记的发行版 EXE 已被删除，将新版 EXE 放在固定目录并双击一次，启动器会把失效的登记更新为当前路径。
 
 ### 命令行与快捷方式
 
@@ -56,13 +58,13 @@ EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应
 在 EXE 所在目录打开 PowerShell，将文件名和代理地址换成实际值。
 
 ```powershell
-.\CodexProxyLauncher-0.2.0-win-x64.exe --launch --proxy http://127.0.0.1:7890
+.\CodexProxyLauncher-0.2.1-win-x64.exe --launch --proxy http://127.0.0.1:7890
 ```
 
 创建 Windows 快捷方式，在「属性 → 目标」中填写带引号的实际 EXE 路径，后接空格和参数。
 
 ```text
-"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.2.0-win-x64.exe" --launch --proxy http://127.0.0.1:7890
+"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.2.1-win-x64.exe" --launch --proxy http://127.0.0.1:7890
 ```
 
 Codex 已运行时，启动器默认提示先退出旧实例。添加 `--restart-running` 会强制结束旧进程后重新启动，可能中断正在运行的任务。
