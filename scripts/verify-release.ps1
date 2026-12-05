@@ -11,6 +11,8 @@ $build = Join-Path $PSScriptRoot 'build.ps1'
 
 Push-Location $projectRoot
 try {
+    $version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+    if ($Tag -and $Tag -cne "v$version") { throw "Release tag '$Tag' does not match version '$version'." }
     if (-not (Test-Path -LiteralPath 'node_modules/@tauri-apps/cli/package.json' -PathType Leaf)) {
         Invoke-LauncherCommand npm.cmd @('ci', '--no-audit', '--no-fund')
     }
@@ -23,7 +25,7 @@ try {
 
     $action = if ($WithInstaller) { 'Package' } else { 'Publish' }
     & $build -Action $action -OutputDirectory $assets
-    $version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+    if ($WithInstaller) { & ./tests/installer-hook.ps1 | Out-Host }
     & ./tests/release-assets.ps1 -Directory $assets -Version $version -Tag $Tag -WithInstaller:$WithInstaller | Out-Host
     $portable = Join-Path $assets "CodexProxyLauncher-$version-win-x64.exe"
     & ./tests/compatibility.ps1 -Executable $portable | Out-Host

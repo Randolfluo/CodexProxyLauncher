@@ -8,7 +8,7 @@
 - 回环代理测试分别验证 HTTP CONNECT 407、拒绝建立 HTTPS 隧道和请求超时。
 - `npm test` 验证桌面和浏览器预览共用的布局、主题、弹窗及无障碍引用。
 - `release-assets.ps1` 检查 EXE 版本、哈希、PE 架构、每显示器 DPI 声明和内嵌许可。
-- `installer-hook.ps1 -Compiler <makensis.exe 路径>` 用隔离的 NSIS 安装测试验证目标路径、参数和退出码，自建的测试程序将结果写到工作区。
+- `verify-release.ps1 -WithInstaller` 会运行隔离的 NSIS 钩子测试，验证安装目标路径、参数和退出码。也可单独运行 `installer-hook.ps1`，必要时用 `-Compiler` 指定 `makensis.exe`。
 
 ## 交互式 Windows 验证
 

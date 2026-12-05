@@ -4,13 +4,13 @@
 
 Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app through your existing proxy with TUN mode off.
 
-[下载 Windows 版 · Download for Windows](https://github.com/Randolfluo/CodexProxyLauncher/releases)
+[下载最新 Windows 版 · Download for Windows](https://github.com/Randolfluo/CodexProxyLauncher/releases/latest) · [Windows 构建与发布](https://github.com/Randolfluo/CodexProxyLauncher/actions/workflows/release.yml)
 
 ## 快速开始
 
 先安装 **Microsoft Store 版 Codex Desktop**，打开你的代理软件，记下它提供的 HTTP 代理地址。
 
-1. **下载并打开启动器。** 从发布页下载便携版 EXE，放到固定目录后双击打开设置。
+1. **下载并打开启动器。** 可以运行安装版，也可以把便携版 EXE 放到固定目录后双击打开设置。
 2. **填写地址并检测。** 默认地址 `http://127.0.0.1:7897` 对应代理主机 `127.0.0.1` 和代理端口 `7897`。按你的代理软件提供的地址填写，点击「检测代理」，等「HTTP 代理请求」显示「通过」。
 3. **启动 Codex。** 点击「使用代理启动 Codex」。
 4. **如果 Codex 已在运行，先保存工作。** 可以手动退出 Codex，也可以开启「重要选项」里的「启动前清理旧进程」，再点击「使用代理启动 Codex」。自动清理会查找进程名含 `codex` 或 `chatgpt` 的候选进程，只结束当前 Windows 会话中来自 Microsoft Store 版 Codex 安装目录的匹配进程。
@@ -21,6 +21,8 @@ Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app thro
 
 ## 安装
 
+Windows 11 x64 版使用 Rust、Tauri 2 和 WebView2。安装版和便携版共用同一套功能。
+
 | 版本 | 下载文件 | 运行要求 |
 | --- | --- | --- |
 | 便携版 | `CodexProxyLauncher-<version>-win-x64.exe` | Windows 11 x64 和系统 WebView2 Runtime |
@@ -28,9 +30,11 @@ Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app thro
 
 EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应的 `.exe.sha256` 文件核对。
 
-新版继续使用 `%LOCALAPPDATA%\CodexProxyLauncher\settings.json`，可直接读取旧版的代理和界面设置。如果新版提示另一份启动器正在运行，请从旧版托盘菜单选择「退出启动器」，新版会接着打开。要恢复旧版，可从新版托盘退出后打开原 EXE。
+### 从 0.1.x 升级
 
-安装版会把已经登记的登录项迁移到新安装路径。便携版在设置里显示已登记的路径，点击「将登录自启切换到此版本」即可更新。Windows 的「设置 → 应用 → 启动」也可管理这条启动项。
+新版继续读取 `%LOCALAPPDATA%\CodexProxyLauncher\settings.json` 中的代理和界面设置。如果新版提示另一份启动器正在运行，请从旧版托盘菜单选择「退出启动器」，新版会接着打开。
+
+安装版会把已经登记的登录项迁移到新安装路径。使用便携版时，在设置里查看已登记的路径，再点击「将登录自启切换到此版本」。Windows 的「设置 → 应用 → 启动」也可管理这条启动项。[0.2.1 发行说明](docs/releases/v0.2.1.md)
 
 ## 配置 Codex Desktop 的 HTTP 代理
 

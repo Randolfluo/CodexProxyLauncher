@@ -24,9 +24,9 @@ npm ci
 .\scripts\verify-release.ps1 -Tag v0.2.1 -WithInstaller
 ```
 
-验证脚本检查 TypeScript、Rust 测试、Clippy、文档和发布产物，输出带哈希的独立目录。带 `-Tag` 时也检查标签和应用版本。版本号由 [package.json](../package.json) 提供，Rust 清单和浏览器预览随版本同步更新。[测试说明](../tests/README.md)
+验证脚本检查 TypeScript、Rust 测试、Clippy、文档和发布产物。带 `-WithInstaller` 时也运行隔离的 NSIS 登录迁移钩子测试。脚本把二进制文件和 SHA-256 写入独立目录，`-Tag` 用于核对标签和应用版本。版本号由 [package.json](../package.json) 提供，Rust 清单和浏览器预览随版本同步更新。[测试说明](../tests/README.md)
 
-[GitHub Actions](../.github/workflows/release.yml) 使用同一个验证脚本，并在版本标签验证通过后发布 EXE 和 SHA-256 文件。
+[GitHub Actions](../.github/workflows/release.yml) 在发往主分支的 PR、主分支推送和版本标签上运行同一个脚本。发布标签须指向主分支上的提交，且与应用版本一致。发布任务会再次核对构建任务上传的 EXE 和 SHA-256，再创建 GitHub Release。标签对应的 `docs/releases/<tag>.md` 用作发布说明。
 
 ## 清理
 

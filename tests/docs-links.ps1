@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectReadme = Join-Path $projectRoot 'README.md'
 $previewPath = Join-Path $projectRoot 'docs/ui-preview.html'
-$releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releases">'
+$releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releases/latest">'
 $documentRoots = @(
     $projectRoot
     (Join-Path $projectRoot 'scripts')
@@ -27,10 +27,13 @@ foreach ($document in $documents) {
             }
         }
         if (-not $intro.Contains($releaseLink)) {
-            throw 'The project README introduction must link to GitHub Releases.'
+            throw 'The project README introduction must link to the latest GitHub Release.'
         }
         if (-not $html.Contains('<a href="docs/ui-preview.html">')) {
             throw 'The project README must link to the UI preview.'
+        }
+        if (-not $html.Contains('<a href="https://github.com/Randolfluo/CodexProxyLauncher/actions/workflows/release.yml">')) {
+            throw 'The project README must link to the Windows build and release workflow.'
         }
 
         $quickStart = [regex]::Match($html, '(?s)<h2\b[^>]*>快速开始</h2>.*?(?<steps><ol\b[^>]*>.*?</ol>)')

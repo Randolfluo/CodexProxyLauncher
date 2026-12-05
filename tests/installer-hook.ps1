@@ -1,11 +1,38 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Compiler)
+param([string]$Compiler)
 
 $ErrorActionPreference = 'Stop'
-$Compiler = (Resolve-Path -LiteralPath $Compiler).Path
 $projectRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $projectRoot 'scripts/use-toolchain.ps1')
+if (-not $Compiler) {
+    $configured = if ($env:NSIS_PATH) {
+        Join-Path $env:NSIS_PATH 'makensis.exe'
+    } else {
+        (Get-Command makensis.exe -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1).Source
+    }
+    $Compiler = if ($configured -and (Test-Path -LiteralPath $configured -PathType Leaf)) {
+        $configured
+    } else {
+        $target = if ($env:CARGO_TARGET_DIR) {
+            [IO.Path]::GetFullPath($env:CARGO_TARGET_DIR, $projectRoot)
+        } else {
+            Join-Path $projectRoot 'src-tauri/target'
+        }
+        $cache = Join-Path $target '.tauri'
+        if (Test-Path -LiteralPath $cache -PathType Container) {
+            Get-ChildItem -LiteralPath $cache -Filter 'NSIS-*' -Directory |
+                Sort-Object LastWriteTime -Descending |
+                ForEach-Object { Join-Path $_.FullName 'makensis.exe' } |
+                Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+                Select-Object -First 1
+        }
+    }
+}
+if (-not $Compiler) { throw 'NSIS compiler not found. Build the installer first or specify -Compiler.' }
+$Compiler = (Resolve-Path -LiteralPath $Compiler).Path
+
 $fixture = Join-Path $projectRoot ('artifacts/installer-hook/' + [Guid]::NewGuid().ToString('N'))
 $destination = Join-Path $fixture 'installed path with spaces'
 $null = [IO.Directory]::CreateDirectory($destination)
