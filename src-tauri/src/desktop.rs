@@ -2,8 +2,9 @@ use crate::{
     cli::DesktopMode,
     launch::{self, Outcome},
     proxy_check::{self, ResultStatus, Status, Tone},
-    settings::{Draft, Proxy, Settings, Store, Validation},
+    settings::{Appearance, Draft, Proxy, Settings, Store, Validation},
     startup::{Registration, StartupStatus},
+    tray_popup::{self, Popup},
     win::{self, DesktopInstance},
 };
 use serde::{Deserialize, Serialize};
@@ -13,14 +14,12 @@ use std::{
 };
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, RunEvent, WebviewWindow,
-    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 const WINDOW: &str = "main";
 const UPDATE_EVENT: &str = "launcher-update";
-const LAUNCH_TEXT: &str = "使用代理启动 Codex";
-const LAUNCHING_TEXT: &str = "正在启动 Codex…";
+const TRAY_UPDATE_EVENT: &str = "tray-update";
 const CLEANUP_TEXT: &str = "结束当前会话中的 Codex 进程，之后可手动打开。";
 const DEFAULT_SIZE: (f64, f64) = (680., 720.);
 const MINIMUM_SIZE: (f64, f64) = (320., 256.);
@@ -39,6 +38,7 @@ pub fn run(mode: DesktopMode, instance: &DesktopInstance) -> tauri::Result<()> {
                 registration,
                 model: Mutex::new(Model::new(saved, startup, warning)),
             });
+            app.manage(Popup::default());
             install_tray(app.handle())?;
             if open_at_start {
                 show_settings(app.handle())?;
@@ -48,13 +48,21 @@ pub fn run(mode: DesktopMode, instance: &DesktopInstance) -> tauri::Result<()> {
             }
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if window.label() == WINDOW
-                && let tauri::WindowEvent::CloseRequested { api, .. } = event
-            {
+        .on_window_event(|window, event| match (window.label(), event) {
+            (WINDOW, tauri::WindowEvent::CloseRequested { api, .. }) => {
                 api.prevent_close();
                 close_settings(window.app_handle());
             }
+            (tray_popup::LABEL, tauri::WindowEvent::CloseRequested { api, .. }) => {
+                api.prevent_close();
+                window.state::<Popup>().dismiss(window.app_handle());
+            }
+            (tray_popup::LABEL, tauri::WindowEvent::Focused(false))
+                if window.is_visible().unwrap_or(false) =>
+            {
+                window.state::<Popup>().dismiss(window.app_handle());
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
@@ -67,6 +75,9 @@ pub fn run(mode: DesktopMode, instance: &DesktopInstance) -> tauri::Result<()> {
             check_proxy,
             window_action,
             set_window_size,
+            tray_snapshot,
+            tray_ready,
+            tray_action,
         ])
         .build(tauri::generate_context!())?;
     let handle = app.handle().clone();
@@ -127,6 +138,17 @@ struct Snapshot {
     launch_at: Option<u64>,
     cleanup: Status,
     operation: Operation,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TraySnapshot {
+    revision: u64,
+    appearance: Appearance,
+    endpoint: Option<String>,
+    launching: bool,
+    can_launch: bool,
+    can_exit: bool,
 }
 
 struct Model {
@@ -224,27 +246,28 @@ impl Model {
     fn can_launch(&self) -> bool {
         !self.exit_requested && self.data.operation == Operation::Idle && self.proxy.is_some()
     }
-}
 
-struct TrayMenu {
-    address: MenuItem<tauri::Wry>,
-    launch: MenuItem<tauri::Wry>,
-    exit: MenuItem<tauri::Wry>,
+    fn can_exit_from_tray(&self) -> bool {
+        !self.exit_requested
+            && !matches!(
+                self.data.operation,
+                Operation::Confirming | Operation::Cleaning
+            )
+    }
+
+    fn tray_snapshot(&self) -> TraySnapshot {
+        TraySnapshot {
+            revision: self.data.revision,
+            appearance: self.data.draft.appearance,
+            endpoint: self.proxy.as_ref().map(Proxy::authority),
+            launching: self.data.operation == Operation::Launching,
+            can_launch: self.can_launch(),
+            can_exit: self.can_exit_from_tray(),
+        }
+    }
 }
 
 fn install_tray(app: &AppHandle) -> tauri::Result<()> {
-    let address = MenuItem::with_id(app, "proxy", "", false, None::<&str>)?;
-    let launch = MenuItem::with_id(app, "launch", LAUNCH_TEXT, true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "打开设置", true, None::<&str>)?;
-    let exit = MenuItem::with_id(app, "exit", "退出启动器", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&address, &launch, &settings, &separator, &exit])?;
-    app.manage(TrayMenu {
-        address,
-        launch,
-        exit,
-    });
-
     let icon = app
         .default_window_icon()
         .cloned()
@@ -252,25 +275,26 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id("launcher")
         .icon(icon)
         .tooltip(win::TITLE)
-        .menu(&menu)
-        .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
-            if matches!(
-                event,
-                TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
+            let TrayIconEvent::Click {
+                button,
+                button_state: MouseButtonState::Up,
+                position,
+                ..
+            } = event
+            else {
+                return;
+            };
+            let app = tray.app_handle().clone();
+            let _ = tray.app_handle().run_on_main_thread(move || match button {
+                MouseButton::Left => open_settings(&app),
+                MouseButton::Right => {
+                    if let Err(error) = app.state::<Popup>().open(&app, position) {
+                        win::message(&format!("无法打开托盘菜单。\n{error}"), true);
+                    }
                 }
-            ) {
-                open_settings(tray.app_handle());
-            }
-        })
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => open_settings(app),
-            "launch" => start_launch(app, true),
-            "exit" => request_exit(app),
-            _ => {}
+                _ => {}
+            });
         })
         .build(app)?;
     publish(app);
@@ -283,40 +307,22 @@ fn publish(app: &AppHandle) {
         let Some(desktop) = handle.try_state::<Desktop>() else {
             return;
         };
-        let (data, authority, can_launch, can_exit) = {
+        let (data, tray) = {
             let model = desktop.model.lock().unwrap();
-            let can_exit = !matches!(
-                model.data.operation,
-                Operation::Confirming | Operation::Cleaning
-            ) && !model.exit_requested;
-            (
-                model.data.clone(),
-                model.proxy.as_ref().map(Proxy::authority),
-                model.can_launch(),
-                can_exit,
-            )
+            let tray = handle
+                .get_webview_window(tray_popup::LABEL)
+                .map(|_| model.tray_snapshot());
+            (model.data.clone(), tray)
         };
-        if let Some(menu) = handle.try_state::<TrayMenu>() {
-            let text = authority.map_or_else(
-                || "请在设置中修正代理地址".into(),
-                |authority| format!("HTTP  {authority}"),
-            );
-            let _ = menu.address.set_text(text);
-            let _ = menu.launch.set_enabled(can_launch);
-            let _ = menu
-                .launch
-                .set_text(if data.operation == Operation::Launching {
-                    LAUNCHING_TEXT
-                } else {
-                    LAUNCH_TEXT
-                });
-            let _ = menu.exit.set_enabled(can_exit);
+        if let Some(tray) = tray {
+            let _ = handle.emit(TRAY_UPDATE_EVENT, tray);
         }
         let _ = handle.emit(UPDATE_EVENT, data);
     });
 }
 
 fn open_settings(app: &AppHandle) {
+    app.state::<Popup>().dismiss(app);
     let status = app.state::<Desktop>().registration.status(false);
     update_startup(app, status);
     if let Err(error) = show_settings(app) {
@@ -387,6 +393,61 @@ fn request_exit(app: &AppHandle) {
 #[tauri::command]
 fn snapshot(app: AppHandle) -> Snapshot {
     app.state::<Desktop>().model.lock().unwrap().data.clone()
+}
+
+#[tauri::command]
+fn tray_snapshot(app: AppHandle) -> TraySnapshot {
+    app.state::<Desktop>().model.lock().unwrap().tray_snapshot()
+}
+
+#[tauri::command]
+fn tray_ready(window: WebviewWindow, height: f64) -> Result<(), String> {
+    if window.label() != tray_popup::LABEL || !(1.0..=512.0).contains(&height) {
+        return Err("无效的托盘菜单大小。".into());
+    }
+    window
+        .state::<Popup>()
+        .resized(&window, height)
+        .map_err(|error| error.to_string())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum TrayAction {
+    Launch,
+    Settings,
+    Exit,
+    Dismiss,
+}
+
+#[tauri::command]
+async fn tray_action(window: WebviewWindow, action: TrayAction) -> Result<(), String> {
+    if window.label() != tray_popup::LABEL {
+        return Err("托盘菜单操作需要从托盘发起。".into());
+    }
+    let app = window.app_handle().clone();
+    let handle = app.clone();
+    app.run_on_main_thread(move || match action {
+        TrayAction::Settings => open_settings(&handle),
+        TrayAction::Launch => {
+            handle.state::<Popup>().dismiss(&handle);
+            start_launch(&handle, true);
+        }
+        TrayAction::Exit => {
+            let can_exit = handle
+                .state::<Desktop>()
+                .model
+                .lock()
+                .unwrap()
+                .can_exit_from_tray();
+            if can_exit {
+                handle.state::<Popup>().dismiss(&handle);
+                request_exit(&handle);
+            }
+        }
+        TrayAction::Dismiss => handle.state::<Popup>().dismiss(&handle),
+    })
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -717,6 +778,35 @@ fn resize_to(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tray_reflects_the_current_theme_endpoint_and_available_actions() {
+        let mut model = Model::new(Settings::default(), StartupStatus::default(), None);
+        let mut draft = model.data.draft.clone();
+        draft.appearance = Appearance::Dark;
+        draft.host = "2001:db8::1".into();
+        draft.port = "8042".into();
+        model.edit(draft.clone());
+        let idle = model.tray_snapshot();
+        assert_eq!(idle.appearance, Appearance::Dark);
+        assert_eq!(idle.endpoint.as_deref(), Some("[2001:db8::1]:8042"));
+        assert!(idle.can_launch && idle.can_exit);
+
+        model.data.operation = Operation::Launching;
+        let launching = model.tray_snapshot();
+        assert!(launching.launching && !launching.can_launch && launching.can_exit);
+
+        model.data.operation = Operation::Confirming;
+        let confirming = model.tray_snapshot();
+        assert!(!confirming.can_launch && !confirming.can_exit);
+
+        model.data.operation = Operation::Idle;
+        draft.port = "invalid".into();
+        model.edit(draft);
+        let invalid = model.tray_snapshot();
+        assert!(invalid.revision > idle.revision);
+        assert!(invalid.endpoint.is_none() && !invalid.can_launch && invalid.can_exit);
+    }
 
     #[test]
     fn cleanup_result_leaves_previous_launch_feedback_and_time_intact() {

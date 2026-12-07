@@ -6,6 +6,7 @@ mod launch;
 mod proxy_check;
 mod settings;
 mod startup;
+mod tray_popup;
 mod win;
 
 use cli::{DesktopMode, Options};

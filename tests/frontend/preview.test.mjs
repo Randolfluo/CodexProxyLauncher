@@ -6,7 +6,7 @@ import { draggedSize } from "../../frontend/resize.ts";
 
 const preview = await readFile(new URL("../../docs/ui-preview.html", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
-const { html, css } = composeUi(preview);
+const { html, trayHtml, css } = composeUi(preview);
 
 test("the desktop uses the preview's settings, controls, dialogs and theme styles", () => {
   for (const element of [
@@ -31,6 +31,17 @@ test("the preview can switch its example login registration to this copy", () =>
   assert.doesNotMatch(css, /\.registration-note \{[^}]*white-space: pre-line/);
 });
 
+test("the real tray window reuses only the interactive tray menu from the preview", () => {
+  const menu = preview.match(/<!-- BEGIN TRAY MENU -->([\s\S]*?)<!-- END TRAY MENU -->/)[1].trim();
+  assert.ok(trayHtml.includes(menu));
+  assert.match(trayHtml, /data-tray-popup/);
+  for (const control of ["trayProtocol", "trayEndpoint", "trayLaunch", "traySettings", "trayExit"]) {
+    assert.ok(trayHtml.includes('data-ui="' + control + '"'), control);
+  }
+  assert.doesNotMatch(trayHtml, /data-ui="(?:trayToggle|scene|window)"/);
+  assert.match(css, /\.tray-menu \{[^}]*var\(--launcher-menu\)/);
+});
+
 test("the shared fragment has unique ids and resolvable accessible label references", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
@@ -42,6 +53,7 @@ test("the shared fragment has unique ids and resolvable accessible label referen
 test("a missing or ambiguous shared marker fails the build", () => {
   assert.throws(() => composeUi(preview.replace("BEGIN SETTINGS DIALOGS", "removed")), /SETTINGS DIALOGS/);
   assert.throws(() => composeUi(preview + "<!-- END SETTINGS STYLES -->"), /SETTINGS STYLES/);
+  assert.throws(() => composeUi(preview.replace("END TRAY MENU", "removed")), /TRAY MENU/);
 });
 
 test("the desktop resize grip tracks both dimensions from the original screen position", () => {

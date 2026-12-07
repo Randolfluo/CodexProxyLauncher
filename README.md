@@ -38,7 +38,7 @@ EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应
 
 ## 配置 Codex Desktop 的 HTTP 代理
 
-有效的代理设置会自动保存。单击系统托盘中的启动器图标可打开设置，右键可直接选择「使用代理启动 Codex」。
+有效的代理设置会自动保存。单击系统托盘中的启动器图标可打开设置。右键菜单会显示当前的代理地址，并随设置中的主题切换。菜单中可以快捷启动 Codex、打开设置或退出启动器。
 
 「检测代理」会先检查 TCP 端口，再测试能否经代理访问 `api.openai.com`。「最近一次启动」显示请求时间和 Windows 的响应。窗口底部显示启动器版本。
 
@@ -62,13 +62,13 @@ EXE 未签名，可用 `Get-FileHash -Algorithm SHA256` 计算哈希，与对应
 在 EXE 所在目录打开 PowerShell，将文件名和代理地址换成实际值。
 
 ```powershell
-.\CodexProxyLauncher-0.2.1-win-x64.exe --launch --proxy http://127.0.0.1:7890
+.\CodexProxyLauncher-0.2.2-win-x64.exe --launch --proxy http://127.0.0.1:7890
 ```
 
 创建 Windows 快捷方式，在「属性 → 目标」中填写带引号的实际 EXE 路径，后接空格和参数。
 
 ```text
-"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.2.1-win-x64.exe" --launch --proxy http://127.0.0.1:7890
+"C:\Tools\Codex Proxy Launcher\CodexProxyLauncher-0.2.2-win-x64.exe" --launch --proxy http://127.0.0.1:7890
 ```
 
 Codex 已运行时，启动器默认提示先退出旧实例。添加 `--restart-running` 会强制结束旧进程后重新启动，可能中断正在运行的任务。
