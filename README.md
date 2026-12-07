@@ -4,7 +4,7 @@
 
 Codex Desktop HTTP proxy launcher for Windows 11 x64. Start the desktop app through your existing proxy with TUN mode off.
 
-[下载最新 Windows 版 · Download for Windows](https://github.com/Randolfluo/CodexProxyLauncher/releases/latest) · [Windows 构建与发布](https://github.com/Randolfluo/CodexProxyLauncher/actions/workflows/release.yml)
+[下载最新 Windows 版 · Download for Windows](https://github.com/Randolfluo/CodexProxyLauncher/releases/latest) · [0.2.2 发行说明](docs/releases/v0.2.2.md) · [Windows 构建与发布](https://github.com/Randolfluo/CodexProxyLauncher/actions/workflows/release.yml)
 
 ## 快速开始
 

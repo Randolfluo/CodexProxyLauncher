@@ -6,7 +6,9 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $projectReadme = Join-Path $projectRoot 'README.md'
 $previewPath = Join-Path $projectRoot 'docs/ui-preview.html'
-$releaseLink = '<a href="https://github.com/Randolfluo/CodexProxyLauncher/releases/latest">'
+$version = (Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
+$releasesUrl = 'https://github.com/Randolfluo/CodexProxyLauncher/releases'
+$releaseLink = "<a href=""$releasesUrl/latest"">"
 $documentRoots = @(
     $projectRoot
     (Join-Path $projectRoot 'scripts')
@@ -65,6 +67,19 @@ foreach ($document in $documents) {
 }
 Write-Output "PASS: README download link, quick start and $linkCount local Markdown links and images."
 
+$notesPath = Join-Path $projectRoot "docs/releases/v$version.md"
+if (Test-Path -LiteralPath $notesPath -PathType Leaf) {
+    $notes = (ConvertFrom-Markdown -LiteralPath $notesPath).Html
+    $assetName = "CodexProxyLauncher-$version-win-x64"
+    foreach ($name in "$assetName.exe", "$assetName.exe.sha256", "$assetName-setup.exe", "$assetName-setup.exe.sha256") {
+        $assetUrl = "$releasesUrl/download/v$version/$name"
+        if (-not $notes.Contains("<a href=""$assetUrl"">")) {
+            throw "The v$version release notes must link to '$name'."
+        }
+    }
+    Write-Output "PASS: release notes v$version link to both packages and SHA-256 files."
+}
+
 $page = Get-Content -Raw -Encoding utf8 -LiteralPath $previewPath
 if (-not $page.StartsWith('<!doctype html>') -or -not $page.Contains('<meta charset="utf-8">')) {
     throw 'The UI preview must open as a standalone UTF-8 HTML document.'
@@ -79,7 +94,6 @@ if ($fragment -match '<(?:!doctype|html|head|body)\b') {
     throw 'The Codex preview fragment must fit inside an existing HTML document.'
 }
 
-$version = (Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
 $previewVersionPattern = '>version\s+' + [regex]::Escape($version) + '\s*</span>'
 if ($fragment -notmatch $previewVersionPattern) {
     throw "The UI preview footer must display the launcher version $version."
